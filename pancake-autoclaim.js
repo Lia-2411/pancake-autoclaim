@@ -141,8 +141,8 @@
     sound: true,
     volume: 80,
     cooldownMs: 30000, // không xử lý lại cùng 1 hội thoại trong khoảng này
-    verifyMs: 600,    // thời gian chờ xác nhận nhận thành công
-    openWaitMs: 800,  // thời gian chờ nút xuất hiện sau khi mở hội thoại
+    verifyMs: 280,
+    openWaitMs: 420,
     pane: '',          // vùng danh sách hội thoại (hiệu chỉnh bằng bước ②)
     startOff: 0,       // vị trí hàng đầu tiên so với đỉnh vùng danh sách
     geo: null,         // dự phòng toạ độ vùng danh sách
@@ -150,10 +150,10 @@
     turbo: true,       // bấm nhận xong chuyển ngay sang data kế tiếp, xác nhận ngầm
     turboMs: 15,
     autoTop: true,     // tự cuộn danh sách lên đầu để thấy data mới
-    burstMs: 2500,     // thời gian canh dày sau mỗi tín hiệu realtime
-    scanLimit: 20,     // khi canh dày chỉ quét 12 hàng đầu (nhanh hơn)
+    burstMs: 4000,
+    scanLimit: 30,
     keepAwake: true,   // giữ máy/màn hình luôn thức khi đang chạy
-    maxMs: 1200,       // trần thời gian cho 1 data: từ lúc thấy → bấm nhận
+    maxMs: 700,
     blockWords: '', allowWords: '', maxHour: 0, maxDay: 0, inboxOnly: true, healMaxTries: 3, tgOff: true,
     desktopNotify: false, notifyOk: true, notifyErr: true, notifyLost: false,
     tgToken: '', tgChat: '', webhook: '',
@@ -162,8 +162,8 @@
     wsLostSec: 10, paneLostSec: 12, autoReloadMin: 30,   // v4: phục hồi nhanh + F5 định kỳ lúc rảnh
     reportOn: true, reportTime: '22:00',                 // v4: báo cáo cuối ngày (cần Telegram/webhook để tự gửi)
     perfV: 0,
-    teamOn: false, teamN: 2, teamMe: 1, fx: false, teamWaitMs: 150, teamAuto: true, armOn: true, armLeadMs: 0,   // v4.3: chia data giữa các máy trong team
-    uiS: 1, uiW: 0, uiX: null, uiY: null, theme: 'dark',   // v4.2: giao diện (cỡ, rộng, vị trí, sáng/tối)
+    teamOn: false, teamN: 2, teamMe: 1, fx: false, teamWaitMs: 80, teamAuto: true, armOn: true, armLeadMs: 0,
+    uiS: 1, uiW: 0, uiX: null, uiY: null, theme: 'light', skin52: 1,
     enabled: false,
   };
   let cfg = { ...DEF };
@@ -323,41 +323,11 @@
     ? `<label><input type="checkbox" data-k="${k}" data-t="bool"> ${label}</label>`
     : `<div class="fl">${label}</div><input type="${type === 'num' ? 'number' : type === 'time' ? 'time' : 'text'}" data-k="${k}" data-t="${type === 'num' ? 'num' : 'str'}" placeholder="${ph || ''}">`;
   const SECTIONS = `
-  <details><summary>Hiệu năng</summary><div class="card">
-    ${F('fx', 'Hiệu ứng kính mờ + đèn nhấp nháy (đẹp nhưng ngốn CPU, làm Pancake chậm — khuyên TẮT)', 'bool')}
-    <div class="fl" style="line-height:1.55">Tool chỉ nhận nhanh khi trình duyệt còn rảnh. Bảng điều khiển để nền đặc (không làm mờ) nhẹ hơn nhiều.</div>
+  <details open><summary>Chỉ nhận tin nhắn mới</summary><div class="card">
+    ${F('inboxOnly', 'Chỉ nhận phong bì cam và tin nhắn chưa đọc. Tắt ô này sẽ nhận cả bình luận — đừng tắt khi đang đo marketing.', 'bool')}
+    <div class="fl">Luật trên Pancake: một bong bóng hoặc phong bì cam là data tin nhắn. Hai bong bóng lồng nhau là bình luận. Phong bì xám là tin đã đọc, bỏ qua.</div>
   </div></details>
-  <details><summary>Chia data nhiều máy</summary><div class="card">
-    <div>Mỗi máy trong team điền CÙNG "Tổng số máy" và MỖI MÁY MỘT "Máy số" khác nhau (1, 2, 3…). Mỗi data có 1 máy chủ phần bấm nhận ngay; các máy còn lại chỉ nhận thay nếu data vẫn chưa có chủ sau thời gian chờ.</div>
-    ${F('teamOn', 'Bật chia data giữa các máy', 'bool')}
-    ${F('teamN', 'Tổng số máy trong team', 'num')}
-    ${F('teamMe', 'Máy này là máy số (từ 1 đến tổng số máy)', 'num')}
-    ${F('teamWaitMs', 'Thời gian chờ TỐI THIỂU (ms) rồi mới nhận thay máy khác (nhân với thứ hạng)', 'num', '300')}
-    ${F('teamAuto', 'Tự điều chỉnh thời gian chờ theo tốc độ mở hội thoại thực tế của Pancake (khuyên bật)', 'bool')}
-    ${F('armOn', 'Chuẩn bị sẵn: mở trước hội thoại của máy khác để nhận thay NGAY khi hết giờ chờ', 'bool')}
-    <div id="tmInfo" class="fl"></div>
-    <button id="tmTest" class="wide">Xem cách chia (đối chiếu giữa các máy)</button>
-  </div></details>
-  <details><summary>Lọc và giới hạn</summary><div class="card">
-    ${F('inboxOnly', 'Chỉ nhận tin nhắn mới (phong bì cam hoặc 1 bong bóng chưa đọc). Không nhận bình luận 2 bong bóng, không nhận phong bì xám', 'bool')}
-    <div class="fl">Từ ngắn hơn 4 ký tự chỉ khớp đúng tên khách. Giới hạn giờ/ngày chỉ tính khi nhận thành công — bấm hụt không bị trừ.</div>
-    ${F('blockWords', 'Từ khoá chặn, cách nhau dấu phẩy', 'text', 'spam, test')}
-    ${F('allowWords', 'Từ cho phép (trống = nhận hết tin nhắn mới)', 'text', '')}
-    ${F('maxHour', 'Giới hạn mỗi giờ, chỉ tính khi nhận được (0 = không giới hạn)', 'num')}
-    ${F('maxDay', 'Giới hạn mỗi ngày, chỉ tính khi nhận được (0 = không giới hạn)', 'num')}
-  </div></details>
-  <details><summary>Thông báo</summary><div class="card">
-    ${F('desktopNotify', 'Thông báo trên màn hình máy', 'bool')}
-    ${F('notifyOk', 'Báo khi nhận được data', 'bool')}
-    ${F('notifyErr', 'Báo khi có sự cố (mất mạng, đăng xuất, treo…)', 'bool')}
-    ${F('notifyLost', 'Báo cả khi bị saler khác nhận trước', 'bool')}
-    ${F('tgOff', 'Tắt hẳn Telegram (khuyên bật — chỉ gửi Google Sheet)', 'bool')}
-    ${F('webhook', 'Link Google Sheet (Apps Script web app)', 'text', 'https://script.google.com/macros/s/.../exec')}
-    ${F('tgToken', 'Telegram bot token — để trống nếu đã tắt', 'text', '')}
-    ${F('tgChat', 'Telegram chat id — để trống nếu đã tắt', 'text', '')}
-    <button id="nTest" class="wide">Gửi thông báo thử</button>
-  </div></details>
-  <details><summary>Hẹn giờ và tự phục hồi</summary><div class="card">
+  <details><summary>Giờ ca và tự cứu</summary><div class="card">
     ${F('schedOn', 'Tự dừng ngoài giờ ca, để khỏi bấm nhầm', 'bool')}
     ${F('schedStart', 'Giờ bắt đầu ca', 'time')}
     ${F('schedEnd', 'Giờ nghỉ ca', 'time')}
@@ -369,7 +339,24 @@
     ${F('paneLostSec', 'Thử lại nếu mất danh sách quá (giây)', 'num')}
     ${F('autoReloadMin', 'Tải lại định kỳ lúc rảnh (phút, 0 = tắt)', 'num')}
   </div></details>
-  <details><summary>Sổ thống kê hôm nay</summary><div class="card">
+  <details><summary>Từ khoá và giới hạn</summary><div class="card">
+    ${F('blockWords', 'Từ khoá chặn, cách nhau dấu phẩy', 'text', 'spam, test')}
+    ${F('allowWords', 'Từ cho phép (trống = nhận hết tin nhắn mới)', 'text', '')}
+    ${F('maxHour', 'Giới hạn mỗi giờ, chỉ tính khi nhận được (0 = không giới hạn)', 'num')}
+    ${F('maxDay', 'Giới hạn mỗi ngày, chỉ tính khi nhận được (0 = không giới hạn)', 'num')}
+  </div></details>
+  <details><summary>Chia máy 1 đến 5</summary><div class="card">
+    <div>Mỗi máy trong team điền CÙNG "Tổng số máy" và MỖI MÁY MỘT "Máy số" khác nhau (1, 2, 3…). Mỗi data có 1 máy chủ phần bấm nhận ngay; các máy còn lại chỉ nhận thay nếu data vẫn chưa có chủ sau thời gian chờ.</div>
+    ${F('teamOn', 'Bật chia data giữa các máy', 'bool')}
+    ${F('teamN', 'Tổng số máy trong team', 'num')}
+    ${F('teamMe', 'Máy này là máy số (từ 1 đến tổng số máy)', 'num')}
+    ${F('teamWaitMs', 'Thời gian chờ TỐI THIỂU (ms) rồi mới nhận thay máy khác (nhân với thứ hạng)', 'num', '300')}
+    ${F('teamAuto', 'Tự điều chỉnh thời gian chờ theo tốc độ mở hội thoại thực tế của Pancake (khuyên bật)', 'bool')}
+    ${F('armOn', 'Chuẩn bị sẵn: mở trước hội thoại của máy khác để nhận thay NGAY khi hết giờ chờ', 'bool')}
+    <div id="tmInfo" class="fl"></div>
+    <button id="tmTest" class="wide">Xem cách chia (đối chiếu giữa các máy)</button>
+  </div></details>
+  <details><summary>Báo cáo Google Sheet</summary><div class="card">
     <div id="stTxt"></div>
     <div id="stList"></div>
     <div class="row"><button id="rpt">Xem báo cáo cuối ngày</button><button id="rptSend">Gửi Google Sheet</button></div>
@@ -378,17 +365,28 @@
     ${F('reportTime', 'Gửi lúc', 'time')}
     <div class="row"><button id="csv">Xuất CSV</button><button id="clrH" class="danger">Xoá lịch sử</button></div>
   </div></details>
-  <details><summary>Cấu hình và cập nhật</summary><div class="card">
+  <details><summary>Xuất / nhập cấu hình</summary><div class="card">
     <textarea id="cfgBox" rows="4" placeholder="Dán cấu hình vào đây để nhập"></textarea>
     <div class="row"><button id="cExp">Xuất (copy)</button><button id="cImp">Nhập</button></div>
     ${F('updateUrl', 'Link version.json để kiểm tra bản mới', 'text', 'https://raw.githubusercontent.com/.../version.json')}
     <button id="upChk" class="wide">Kiểm tra bản mới</button>
   </div></details>
-  <details><summary>Ghi request nhận khách (để tăng tốc)</summary><div class="card">
+  <details><summary>Bản mới và ghi request</summary><div class="card">
     <div>Bấm Ghi (60 giây), chờ có data mới về rồi TỰ bấm nút nhận ở data đó. Sau đó bấm Sao chép và gửi cho người hỗ trợ. Token đã được che, nhưng nội dung có thể có tên / SĐT khách: hãy đọc lại và xoá phần nhạy cảm trước khi gửi.</div>
     <div class="row"><button id="recOn">Ghi 60s</button><button id="recCp">Sao chép</button></div>
     <div id="smpTxt" class="fl"></div>
     <button id="smpCp" class="wide">Sao chép mẫu nhận khách (tool tự ghi)</button>
+  </div></details>
+  <details><summary>Thông báo</summary><div class="card">
+    ${F('desktopNotify', 'Thông báo trên màn hình máy', 'bool')}
+    ${F('notifyOk', 'Báo khi nhận được data', 'bool')}
+    ${F('notifyErr', 'Báo khi có sự cố (mất mạng, đăng xuất, treo…)', 'bool')}
+    ${F('notifyLost', 'Báo cả khi bị saler khác nhận trước', 'bool')}
+    ${F('tgOff', 'Tắt hẳn Telegram (khuyên bật — chỉ gửi Google Sheet)', 'bool')}
+    ${F('webhook', 'Link Google Sheet (Apps Script web app)', 'text', 'https://script.google.com/macros/s/.../exec')}
+    ${F('tgToken', 'Telegram bot token — để trống nếu đã tắt', 'text', '')}
+    ${F('tgChat', 'Telegram chat id — để trống nếu đã tắt', 'text', '')}
+    <button id="nTest" class="wide">Gửi thông báo thử</button>
   </div></details>`;
   root.innerHTML = `
   <style>
@@ -404,25 +402,30 @@
        border:1px solid rgba(255,255,255,.11);border-radius:22px;
        box-shadow:0 30px 80px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.08)}
     .p.fx{background:linear-gradient(155deg,rgba(58,54,62,.58),rgba(16,15,20,.74));-webkit-backdrop-filter:blur(26px) saturate(1.6);backdrop-filter:blur(26px) saturate(1.6)}
-    .p.light{--ink:#18171c;--mute:rgba(24,23,28,.58);--line:rgba(0,0,0,.13);--soft:rgba(0,0,0,.05);--field:rgba(255,255,255,.8);--logbg:rgba(0,0,0,.06);
-       --gold:#8a6a2b;--ok:#17743f;--no:#c62828;
-       background:linear-gradient(155deg,rgba(255,255,255,.97),rgba(244,241,234,.96));border-color:rgba(255,255,255,.75);
-       box-shadow:0 30px 80px rgba(40,30,10,.25),0 2px 0 rgba(255,255,255,.9) inset,0 0 0 1px rgba(0,0,0,.06)}
+    .p.light{--ink:#16151b;--mute:#57535f;--line:rgba(22,21,27,.1);--soft:#f6f4ef;--field:#fff;--logbg:#07080c;
+       --gold:#0c6e78;--ok:#0d7a45;--no:#b42342;
+       background:#fff;border-color:rgba(255,255,255,.8);
+       box-shadow:0 24px 60px rgba(40,30,20,.16)}
     .p.fx.light{background:linear-gradient(155deg,rgba(255,255,255,.78),rgba(240,237,230,.62))}
     .p::before{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:radial-gradient(120% 60% at 20% -10%,rgba(255,255,255,.16),transparent 55%)}
 
     /* tiêu đề = thanh kéo, cùng kiểu bàn thử */
-    .h{position:relative;cursor:move;display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"dot title tools" "dot sub tools";align-items:center;column-gap:8px;text-align:left;padding:12px 12px 10px;border-bottom:1px solid var(--line)}
-    .t{grid-area:title;display:block;font-family:var(--sans);font-weight:750;font-size:15px;line-height:1.1;letter-spacing:-.03em;text-transform:none;padding:0;white-space:nowrap}
-    .sub{grid-area:sub;display:inline-block;width:fit-content;max-width:100%;margin-top:4px;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:none;color:#090a0f;background:linear-gradient(115deg,#9b8cff,#5ce1e6 60%,#b8ff9c);border-radius:999px;padding:2px 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    .dot{grid-area:dot;position:static;width:8px;height:8px;margin:0;border-radius:50%;background:#8e8a97;opacity:1;box-shadow:0 0 0 4px rgba(255,255,255,.04)}
-    .dot.on{background:#b8ff9c;opacity:1;box-shadow:0 0 0 4px rgba(184,255,156,.18)}
+    .h{position:relative;cursor:move;display:flex;align-items:center;gap:8px;text-align:left;padding:12px;border-bottom:1px solid var(--line)}
+    .brand{min-width:0;display:flex;flex-direction:column;gap:2px}
+    .t{display:block;font-family:var(--sans);font-weight:750;font-size:15px;line-height:1.1;letter-spacing:-.03em;text-transform:none;padding:0;white-space:nowrap}
+    .sub{display:inline-block;width:fit-content;max-width:100%;margin-top:4px;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:none;color:#090a0f;background:linear-gradient(115deg,#9b8cff,#5ce1e6 60%,#b8ff9c);border-radius:999px;padding:2px 7px;white-space:nowrap}
+    .dot{width:8px;height:8px;margin:0;border-radius:50%;background:#8e8a97;box-shadow:0 0 0 4px rgba(0,0,0,.04);flex:none}
+    .dot.on{background:#b8ff9c;box-shadow:0 0 0 4px rgba(184,255,156,.25)}
     .p.fx .dot.on{animation:glow 1.8s ease-in-out infinite}
     @keyframes glow{50%{box-shadow:0 0 .25em 0 var(--gold);opacity:.55}}
-    .hb{grid-area:tools;position:static;transform:none;display:flex;gap:6px;align-items:center}
+    .hb{margin-left:auto;position:static;transform:none;display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
     button.ib{width:32px;height:32px;padding:0;margin:0;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--ink);font-size:12px;font-weight:700;letter-spacing:0;text-transform:none;display:flex;align-items:center;justify-content:center}
     button.ib:hover{background:var(--soft);color:var(--ink);border-color:#7ce8ff}
-    #theme::before{content:"";width:.95em;height:.95em;border:1.6px solid currentColor;border-radius:50%;background:linear-gradient(90deg,currentColor 50%,transparent 50%)}
+    button#theme{width:54px;min-height:26px;height:26px;border:0;border-radius:999px;padding:0;background:linear-gradient(180deg,#3e97ec,#86c8ff);position:relative}
+    button#theme::before{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border:0;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe27a,#ffc21f 60%,#f2a900)}
+    .p:not(.light) button#theme{background:linear-gradient(180deg,#151840,#2c3170)}
+    .p:not(.light) button#theme::before{left:31px;background:radial-gradient(circle at 35% 30%,#f4f3fa,#b9b5cf)}
+    button#giftBtn{width:auto;min-height:32px;height:32px;padding:0 10px;border-radius:999px;letter-spacing:0;text-transform:none;font-size:12px}
 
     .b{display:flex;flex-direction:column;gap:1.05em;padding:1.25em;max-height:calc(100vh - 120px);overflow:auto;scrollbar-width:thin;scrollbar-color:rgba(160,160,160,.4) transparent}
     .b>*{flex:none}
@@ -455,7 +458,12 @@
     .cap{display:block;margin-top:6px;font-weight:650;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
     .cap2{display:block;font-size:.78em;color:var(--mute);min-height:1.3em;margin-top:.2em}
 
+    .statusline{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700}
+    .statusline b{font-weight:750}
+    .qline{margin-left:auto;font-size:12px;font-weight:650;color:var(--mute)}
     .chip{display:flex;justify-content:space-between;gap:.6em;color:var(--ink);padding:0 .3em;font-size:.92em}
+    .pinrow{display:flex;gap:8px}
+    .pinrow button{flex:1}
     .chip b{font-weight:700}
     .ok{color:var(--ok)}.no{color:var(--no)}
     #radar{font-style:normal;color:var(--mute)}
@@ -504,21 +512,22 @@
   </style>
   <div class="p" id="p">
     <div class="rz" id="rz" title="Kéo để chỉnh độ rộng · bấm đúp để về mặc định"></div>
-    <div class="h" id="hd" title="Kéo để di chuyển · bấm đúp để về góc mặc định"><span class="dot" id="dot"></span><span class="t">Auto Claim</span><span class="sub">Pancake · <span id="pg"></span></span><span class="hb"><button class="ib" id="aDn" title="Thu nhỏ giao diện">A−</button><button class="ib" id="aUp" title="Phóng to giao diện">A+</button><button class="ib" id="theme" title="Đổi nền sáng / tối"></button><span class="avwrap" id="avWrap"><button class="avbtn" id="avBtn" type="button" title="Hồ sơ của tôi">S</button><div class="avmenu" id="avMenu"><div class="fl">Tên của bạn</div><input id="avName" type="text" placeholder="Tên sale"><button type="button" id="avSave">Lưu tên</button><button type="button" id="avPick">Cập nhật ảnh đại diện</button><input id="avFile" type="file" accept="image/*" hidden></div></span><button class="ib" id="min" title="Thu gọn / mở lại">—</button></span></div>
+    <div class="h" id="hd" title="Kéo để di chuyển · bấm đúp để về góc mặc định"><div class="brand"><span class="t">Auto Claim</span><span class="sub">v<span id="pg"></span></span></div><span class="hb"><button class="ib" id="aDn" title="Thu nhỏ giao diện">A−</button><button class="ib" id="aUp" title="Phóng to giao diện">A+</button><button class="ib" id="theme" title="Đổi nền sáng / tối"></button><button class="ib" id="giftBtn" type="button" title="Meme mở ca">Quà ca</button><span class="avwrap" id="avWrap"><button class="avbtn" id="avBtn" type="button" title="Hồ sơ của tôi">S</button><div class="avmenu" id="avMenu"><div class="fl">Tên của bạn</div><input id="avName" type="text" placeholder="Tên sale"><button type="button" id="avSave">Lưu tên</button><button type="button" id="avPick">Cập nhật ảnh đại diện</button><input id="avFile" type="file" accept="image/*" hidden></div></span><button class="ib" id="min" title="Thu gọn / mở lại">—</button></span></div>
     <div class="b">
+      <div class="statusline"><span class="dot" id="dot"></span><b id="runState"></b><span class="qline" id="qLine"></span></div>
       <button id="tg">BẬT NHẬN KHÁCH</button>
-      <div id="runState" class="chip"></div>
-      <div class="row"><button id="pause">Tạm dừng 30'</button><button id="stop" class="danger">Dừng khẩn</button></div>
+      <div class="grid"><button id="cBtn">① Chọn nút nhận</button><button id="cList">② Chọn danh sách</button><button id="tOpen" title="Mở thử, không nhận">③ Thử mở</button><button id="diag">Chẩn đoán</button></div>
       <div class="tray">
         <div><div class="pan g"><b id="nOk">0</b></div><span class="cap">Đã nhận</span><span class="cap2"></span></div>
         <div><div class="pan r"><b id="nMiss">0</b></div><span class="cap">Hụt</span><span class="cap2"></span></div>
         <div><div class="pan y"><b id="nMs">-</b></div><span class="cap">ms gần nhất</span><span class="cap2" id="nBest"></span></div>
       </div>
-      <div class="chip"><span>Tín hiệu realtime: <b id="sig">0</b></span><i id="radar">đang chờ</i></div>
       <div class="log" id="log"></div>
       <div class="mini"><span id="logN"></span><span><button class="lnk" id="cpLog">Sao chép</button><button class="lnk" id="clrLog">Xoá nhật ký</button></span></div>
       <div class="chip"><span>Nút nhận: <b id="sBtn"></b></span><span>Danh sách: <b id="sList"></b></span></div>
-      <div class="grid"><button id="cBtn">① Chọn nút nhận</button><button id="cList">② Chọn danh sách</button><button id="tOpen" title="Mở thử, không nhận">③ Thử mở</button><button id="diag">Chẩn đoán</button></div>
+      <div class="chip"><span>Tín hiệu realtime: <b id="sig">0</b></span><i id="radar">đang chờ</i></div>
+      <div class="row"><button id="pause">Tạm dừng 30'</button><button id="stop" class="danger">Dừng khẩn</button></div>
+      ${SECTIONS}
       <details><summary>Tiếng cười hehe</summary><div class="card">
         <label><input type="checkbox" id="eSound" data-k="sound" data-t="bool"> Cười hehe khi nhận được data</label>
         <div class="fl">Âm lượng</div><input type="range" data-k="volume" data-t="num" min="0" max="100" step="5">
@@ -534,11 +543,12 @@
         <label><input type="checkbox" id="eTurbo"> Turbo: bấm nhận xong chuyển ngay data kế tiếp</label>
         <label><input type="checkbox" id="eTop"> Tự cuộn danh sách lên đầu</label>
         <label><input type="checkbox" id="eAwake"> Giữ máy/màn hình luôn thức khi chạy</label>
+        <label><input type="checkbox" data-k="fx" data-t="bool"> Hiệu ứng kính mờ (đẹp nhưng làm Pancake chậm — khuyên tắt)</label>
         <div class="fl">Cooldown mỗi hội thoại (giây)</div><input type="number" id="eCd" min="5" max="600">
         <button id="eSave" class="wide">Lưu cài đặt</button>
         <button id="eReset" class="wide danger">Xoá hiệu chỉnh</button>
       </div></details>
-      ${SECTIONS}
+      <div class="pinrow"><button id="lockBtn" type="button">Khóa lại</button><button id="pinBtn" type="button">Đổi mã PIN</button></div>
       <div class="foot">Alt+Q để bật/tắt. Chạy ngầm được khi chuyển tab / bị cửa sổ khác che (xem HUONG-DAN).</div>
     </div>
     <div class="stamp" id="stamp" aria-live="polite"><strong>Đã nhận</strong><span id="stampName"></span><em>hehe</em></div>
@@ -592,7 +602,7 @@
     $('#nOk').textContent = stats.ok; $('#nMiss').textContent = stats.miss;
     $('#nMs').textContent = stats.ms == null ? '-' : stats.ms; $('#nBest').textContent = stats.best == null ? '' : 'nhanh nhất ' + stats.best;
     $('#eBtn').value = cfg.claimBtn; $('#eList').value = cfg.listItem;
-    $('#eGuard').checked = cfg.guard; $('#eSound').checked = cfg.sound; $('#eTurbo').checked = cfg.turbo; $('#eTop').checked = cfg.autoTop; $('#eAwake').checked = cfg.keepAwake; $('#sig').textContent = stats.sig; syncFields(); $('#pg').textContent = 'v' + VERSION + (teamOn() ? ' · máy ' + teamMe() + '/' + teamN() : '');
+    $('#eGuard').checked = cfg.guard; $('#eSound').checked = cfg.sound; $('#eTurbo').checked = cfg.turbo; $('#eTop').checked = cfg.autoTop; $('#eAwake').checked = cfg.keepAwake; $('#sig').textContent = stats.sig; syncFields(); $('#pg').textContent = VERSION + (teamOn() ? ' · máy ' + teamMe() + '/' + teamN() : '');
     const rs = $('#runState');
     if (rs) {
       const healMax = Math.max(1, Math.floor(+cfg.healMaxTries) || 3);
@@ -610,6 +620,7 @@
         : 'Đang chia: máy ' + teamMe() + '/' + teamN() + ' · nhận ngay phần của mình, nhận thay máy khác sau ≥ ' + ((cfg.teamAuto === false ? (+cfg.teamWaitMs || 0) : Math.max(+cfg.teamWaitMs || 0, Math.round(openEwma * 1.4 + 200))) / 1000).toFixed(1) + 's × thứ hạng.' + (teamMe() === 1 ? ' ⚠ Máy số đang là 1 — máy khác cũng để 1 thì sẽ giành khách. Không có bước hỏi chéo giữa các máy.' : '');
       ti.style.color = bad ? 'var(--no)' : '';
     } $('#eCd').value = Math.round(cfg.cooldownMs / 1000);
+    const ql = $('#qLine'); if (ql) ql.textContent = '0 giờ · 0 ngày';
   }
 
   /* ───────────── TIẾNG CƯỜI "HEHE" + CON DẤU ───────────── */
@@ -1014,7 +1025,7 @@
       if (opened) {
         const n = performance.now();
         if (!mismatchSince) mismatchSince = n;
-        if (n - mismatchSince > (bOk ? 220 : 450)) return { taken: true };
+        if (n - mismatchSince > (bOk ? 90 : 180)) return { taken: true };
       } else mismatchSince = 0;
       return null;
     };
@@ -1033,14 +1044,14 @@
       return res.b;
     };
     if (sameOpen) {
-      const res = await waitFor(check, 400);
+      const res = await waitFor(check, 180);
       if (res) return fin(res, cfg.strat);
     }
     for (let k = 0; k < order.length; k++) {
       if (performance.now() - T0 > cfg.maxMs) break;
       const i = order[k];
       A[i]();
-      const res = await waitFor(check, k === 0 ? 350 : 220);
+      const res = await waitFor(check, k === 0 ? 160 : 100);
       if (res) return fin(res, i);
     }
     const bb = getBtn();
@@ -1081,7 +1092,7 @@
       stats.miss++;
       record({ r: 'fail', name: r.key });
       const n = (openFails.get(r.key) || 0) + 1; openFails.set(r.key, n);
-      const delay = Math.min(30000, 1500 * Math.pow(3, n - 1));       // thử lại: 1.5s → 4.5s → 13s → 30s
+      const delay = Math.min(8000, 400 * Math.pow(2, n - 1));
       done.set(r.key, Date.now() - cfg.cooldownMs + delay);
       if (n >= 2) log('⚠ Nhiều lần không vào được trạng thái nhận → bấm lại ① Chọn nút NHẬN rồi thử lại', 'no');
       if (n === 3) notify('⚠ Không nhận được "' + r.key + '" nhiều lần (không mở được hội thoại / thấy nút nhận)', 'err');
@@ -1201,7 +1212,7 @@
   let lastPump = 0, bursting = false, burstUntil = 0, startedAt = Date.now(), hinted = false;
   const fast = () => {
     if (!cfg.enabled || busy) return;
-    const n = performance.now(); if (n - lastPump < 3) return;
+    const n = performance.now(); if (n - lastPump < 1) return;
     lastPump = n; pump(true);
   };
   new MutationObserver(fast).observe(document.documentElement, { subtree: true, childList: true });
@@ -1265,10 +1276,10 @@
       hbW.onmessage = () => {
         if (!cfg.enabled) return;
         const inBurst = performance.now() < burstUntil;
-        if (hbFast !== inBurst) { hbFast = inBurst; try { hbW.postMessage(inBurst ? 6 : 40); } catch (e) {} }
-        if (!busy) { checkPending(); if (performance.now() - lastScanAt >= scanCost * 1.5) pump(true); }   // v5: quét tối đa ~40% thời gian CPU, không làm Pancake chậm theo
+        if (hbFast !== inBurst) { hbFast = inBurst; try { hbW.postMessage(inBurst ? 3 : 12); } catch (e) {} }
+        if (!busy) { checkPending(); if (performance.now() - lastScanAt >= Math.max(4, scanCost * 0.35)) pump(true); }
       };
-      hbW.postMessage(40); hbFast = false;
+      hbW.postMessage(12); hbFast = false;
     } catch (e) { hbW = null; log('Trình duyệt chặn Worker nền → dùng cách canh dự phòng (vẫn chạy, nhưng nên giữ tab ở phía trước).', 'no'); }
   }
   function stopHeartbeat() { if (hbW) { try { hbW.postMessage(0); hbW.terminate(); } catch (e) {} hbW = null; hbFast = false; } }
@@ -1672,6 +1683,7 @@
     const p = $('#p'); if (!p) return;
     const sc = Math.min(1.7, Math.max(0.75, +cfg.uiS || 1));
     p.style.setProperty('--s', sc);
+    if (!cfg.skin52) { cfg.theme = 'light'; cfg.skin52 = 1; save(); }
     p.classList.toggle('light', cfg.theme === 'light');
     p.classList.toggle('fx', !!cfg.fx);
     const w = Math.min(Math.max(240, innerWidth - 16), cfg.uiW > 0 ? cfg.uiW : Math.round(380 * sc));
@@ -1716,7 +1728,10 @@
     rz.addEventListener('dblclick', () => { cfg.uiW = 0; save(); applyUI(); });
     const scale = (d) => { cfg.uiS = Math.round(Math.min(1.7, Math.max(0.75, (+cfg.uiS || 1) + d)) * 100) / 100; cfg.uiW = 0; save(); applyUI(); log('Cỡ giao diện: ' + Math.round(cfg.uiS * 100) + '%'); };
     $('#aDn').onclick = () => scale(-0.1); $('#aUp').onclick = () => scale(0.1);
-    $('#theme').onclick = () => { cfg.theme = cfg.theme === 'light' ? 'dark' : 'light'; save(); applyUI(); };
+    $('#theme').onclick = () => { cfg.theme = cfg.theme === 'light' ? 'dark' : 'light'; cfg.skin52 = 1; save(); applyUI(); };
+    const gift = $('#giftBtn'); if (gift) gift.onclick = (e) => { e.stopPropagation(); if (window.__pkShowMeme) window.__pkShowMeme(); };
+    const lockBtn = $('#lockBtn'); if (lockBtn) lockBtn.onclick = () => { if (window.__pkLock) window.__pkLock(); };
+    const pinBtn = $('#pinBtn'); if (pinBtn) pinBtn.onclick = () => { if (window.__pkNewPin) window.__pkNewPin(); };
     function paintAv() {
       const btn = $('#avBtn'); if (!btn) return;
       const name = localStorage.getItem('pk_seller_name_v1') || '';
@@ -2404,9 +2419,9 @@
     return (h >= 8 && h < 10) || (h >= 13 && h < 14);
   }
 
-  function showMemeOverlay() {
-    if (!isMemeTime()) return;
-    if (sessionStorage.getItem('pk_meme_shown')) return;
+  function showMemeOverlay(force) {
+    if (!force && !isMemeTime()) return;
+    if (!force && sessionStorage.getItem('pk_meme_shown')) return;
     const item = MEMES[Math.floor(Math.random() * MEMES.length)] || { file: "", msg: "Chốt đơn cháy máy!" };
     const src = MEME_BASE && item.file ? MEME_BASE.replace(/\/$/, "") + "/memes/" + item.file : "";
     const safe = String(item.msg || "Chốt đơn mượt mà!").replace(/[&<>]/g, (c) => ({"&":"&","<":"<",">":">"}[c]));
@@ -2426,6 +2441,7 @@
     sessionStorage.setItem('pk_meme_shown', '1');
     document.getElementById('pk-meme-go').onclick = () => ov.remove();
   }
+  window.__pkShowMeme = () => showMemeOverlay(true);
 
   setTimeout(showMemeOverlay, 1800);
 })();
@@ -2578,6 +2594,15 @@
     if (boxes[0]) boxes[0].focus();
     window.dispatchEvent(new CustomEvent('pk:locked'));
   }
+  window.__pkLock = relock;
+  window.__pkNewPin = () => {
+    pinMode = 'create';
+    draft = '';
+    pinOv.hidden = false;
+    updatePinTitle();
+    boxes.forEach(b => { b.value = ''; });
+    if (boxes[0]) boxes[0].focus();
+  };
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') {
       wasHidden = true;
